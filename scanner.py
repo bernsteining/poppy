@@ -54,7 +54,7 @@ class Scanner:
         value = self.source[self.start + 1:self.current - 1]
         self.add_token(TokenType.STRING, value)
 
-    def match(self, c: str):
+    def match(self, expected: str):
         if self.is_end():
             return False
         if self.source[self.current] != expected:
@@ -129,13 +129,13 @@ class Scanner:
             case '*': 
                 self.add_token(TokenType.STAR)
             case '!':
-                self.TokenType.BANG_EQUAL if add_token(match('=')) else TokenType.BANG
+                self.TokenType.BANG_EQUAL if self.add_token(self.match('=')) else TokenType.BANG
             case '=':
-                self.TokenType.EQUAL_EQUAL if add_token(match('=')) else TokenType.EQUAL
+                self.TokenType.EQUAL_EQUAL if self.add_token(self.match('=')) else TokenType.EQUAL
             case '<':
-                self.TokenType.LESS_EQUAL if add_token(match('=')) else TokenType.LESS
+                self.TokenType.LESS_EQUAL if self.add_token(self.match('=')) else TokenType.LESS
             case '>':
-                self.TokenType.GREATER_EQUAL if add_token(match('=')) else TokenType.GREATER
+                self.TokenType.GREATER_EQUAL if self.add_token(self.match('=')) else TokenType.GREATER
             case '/':
                 if match('/'):
                     while self.peek() != '\n' and not self.is_end(): 
