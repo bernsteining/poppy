@@ -1,0 +1,188 @@
+from dataclasses import dataclass, field
+from token_type import Token, TokenType
+from expressions import Expr
+
+class ParseError(Exception):
+    pass
+
+@dataclass
+class Parser:
+    tokens: list[Token] = field(default_factory=list)
+    current: int = 0
+
+    # iter utils
+
+    def peek(self) -> Token:
+        self.tokens[self.current]
+
+    def previous(self) -> Token:
+        self.tokens[self.current - 1] 
+
+    def is_end(self):
+        return self.peek()._type == EOF
+
+    def advance(self) -> Token:
+        if not self.is_end():
+            self.current += 1
+        return self.previous()
+
+    def error(self, token: Token, message: str):
+        # todo how to call Poppy's report function here?
+        if (token._type == TokenType.EOF):
+            report(token.line, " at end ", message)
+        else:
+            report(token.line, " at '" + token.lexeme + "'", message)
+
+    def consume(self, _type: TokenType, message: str):
+        if self.check(_type):
+            return self.advance()
+
+        return error(self.peek(), message)
+
+    def check(self, _type: TokenType):
+        return False if self.is_end() else self.peek()._type == _type 
+
+    def match(self, token_types: list[TokenType]):
+        for token_type in token_types:
+            if self.check(token_type):
+                self.advance()
+                return True
+        return False
+
+    def synchronize():
+        self.advance()
+
+        while(self.is_end()):
+            if self.previous()._type == TokenType.SEMICOLON:
+                return
+            
+            match self.peek()._type:
+                case TokenType.CLASS :
+                    pass
+                case TokenType.FUN :
+                    pass
+                case TokenType.VAR :
+                    pass
+                case TokenType.FOR :
+                    pass
+                case TokenType.IF :
+                    pass
+                case TokenType.WHILE :
+                    pass
+                case TokenType.PRINT :
+                    pass
+                case TokenType.RETURN :
+                    pass
+                    return
+
+            self.advance()
+
+    # rules handling
+
+    # our rules
+    # expression → equality ;
+    # equality   → comparison ( ( "!=" | "==" ) comparison )* ;
+    # comparison → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
+    # term       → factor ( ( "-" | "+" ) factor )* ;
+    # factor     → unary ( ( "/" | "*" ) unary )* ;
+    # unary      → ( "!" | "-" ) unary
+    #            | primary ;
+    # primary    → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" ;
+
+    def primary(self) -> Expr:
+        """
+        primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" ;
+        """
+        if self.match([TokenType.FALSE]):
+            return Expr.Literal(False)
+
+        if self.match([TokenType.TRUE]):
+            return Expr.Literal(True)
+        
+        if self.match([TokenType.NIL]):
+            return Expr.Literal(None)
+
+        if self.match([TokenType.NUMBER, TokenType.STRING]):
+            return Expr.Literal(self.previous().literal)
+
+        if self.match([TokenType.LEFT_PAREN]):
+            expr = self.expression()
+            self.consume(TokenType.RIGHT_PAREN, "Expect ')' after expression.")
+            return Expr.Grouping(expr)
+
+        raise error(self.peek(), "Expected expression.")
+
+    def unary(self) -> Expr:
+        """
+        unary          → ( "!" | "-" ) unary
+        """
+        if self.match([TokenType.BANG, TokenType.MINUS]):
+            operator: Token = self.previous()
+            right: Expr = self.unary()
+            return Expr.Unary(operator, right)
+
+        return self.primary()
+
+    def expression(self) -> Expr:
+        """
+        expression → equality ;
+        """
+        return self.equality()
+
+    def factor(self) -> Expr:
+        """
+        factor → unary ( ( "/" | "*" ) unary )* ;
+        """
+        expr: Expr = self.unary()
+
+        while self.match([TokenType.SLASH, TokenType.STAR]):
+            operator: Token = self.previous()
+            right: Expr = self.unary()
+            expr = Expr.Binary(expr, operator, right)
+        
+        return expr
+
+    def term(self) -> Expr:
+        """
+        term → factor ( ( "-" | "+" ) factor )* ;
+        """
+        expr: Expr = self.factor()
+
+        while self.match([TokenType.MINUS, TokenType.PLUS]):
+            operator: Token = self.previous()
+            right: Expr = self.factor()
+            expr = Expr.Binary(expr, operator, right)
+
+        return expr
+
+    def comparison(self) -> Expr:
+        """
+        comparison → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
+        """
+        expr: Expr = self.term()
+
+        while self.match([TokenType.GREATER, TokenType.GREATER_EQUAL, TokenType.LESS, TokenType.LESS_EQUAL]):
+            operator: Token = self.previous()
+            right: Expr = self.term()
+            expr : Expr = Expr.Binary(expr, operator, right)
+
+        return expr
+
+    def equality(self) -> Expr:
+        """
+        equality → comparison ( ( "!=" | "==" ) comparison )* ;
+        """
+        expr: Expr = self.comparison()
+
+        while self.match([TokenType.BANG_EQUAL, TokenType.EQUAL_EQUAL]):
+            operator: Token = self.previous()
+            right: Expr = self.comparison()
+            expr: Expr = Expr(expr, operator, right)
+
+        return expr
+
+    def parse(self):
+        try:
+            return self.expression()
+        except ParseError:
+            return None

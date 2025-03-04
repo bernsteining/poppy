@@ -30,6 +30,8 @@ class Scanner:
     })
 
     def identifier(self):
+        while self.is_alpha(self.peek()):
+            self.advance()
         text = self.source[self.start:self.current]
         _type = self.keywords.get(text, None)
         if _type == None:
@@ -158,4 +160,5 @@ class Scanner:
                 if (self.is_alpha(c)):
                     self.identifier()
                 else:
-                    self.error(line, "Unexpected character.")
+                    print("Unexpected character")
+                    #self.error(line, "Unexpected character.")

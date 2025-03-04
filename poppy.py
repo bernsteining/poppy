@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from rich.console import Console
 from scanner import Scanner
+from parser import Parser
 
 @dataclass
 class Poppy:
@@ -19,9 +20,12 @@ class Poppy:
         
         scanner = Scanner(source=code)
         tokens = scanner.scan_tokens()
+        parser = Parser(tokens=tokens)
+        breakpoint()
+        expression = parser.parse()
 
-        for token in scanner.tokens:
-            print(token)
+        if self.had_error:
+            return
         
     def report(line: int, where: str, msg: str):
         print("[line " + line + "] Error" + where + ": " + message)
