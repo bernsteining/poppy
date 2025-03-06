@@ -1,9 +1,12 @@
 from dataclasses import dataclass, field
-from token_type import Token, TokenType
+
 from expressions import Expr
+from token_type import Token, TokenType
+
 
 class ParseError(Exception):
     pass
+
 
 @dataclass
 class Parser:
@@ -16,10 +19,10 @@ class Parser:
         self.tokens[self.current]
 
     def previous(self) -> Token:
-        self.tokens[self.current - 1] 
+        self.tokens[self.current - 1]
 
     def is_end(self):
-        return self.peek()._type == EOF
+        return self.peek()._type == TokenType.EOF
 
     def advance(self) -> Token:
         if not self.is_end():
@@ -28,7 +31,7 @@ class Parser:
 
     def error(self, token: Token, message: str):
         # todo how to call Poppy's report function here?
-        if (token._type == TokenType.EOF):
+        if token._type == TokenType.EOF:
             report(token.line, " at end ", message)
         else:
             report(token.line, " at '" + token.lexeme + "'", message)
@@ -40,7 +43,7 @@ class Parser:
         return error(self.peek(), message)
 
     def check(self, _type: TokenType):
-        return False if self.is_end() else self.peek()._type == _type 
+        return False if self.is_end() else self.peek()._type == _type
 
     def match(self, token_types: list[TokenType]):
         for token_type in token_types:
@@ -49,29 +52,29 @@ class Parser:
                 return True
         return False
 
-    def synchronize():
+    def synchronize(self):
         self.advance()
 
-        while(self.is_end()):
+        while self.is_end():
             if self.previous()._type == TokenType.SEMICOLON:
                 return
-            
+
             match self.peek()._type:
-                case TokenType.CLASS :
+                case TokenType.CLASS:
                     pass
-                case TokenType.FUN :
+                case TokenType.FUN:
                     pass
-                case TokenType.VAR :
+                case TokenType.VAR:
                     pass
-                case TokenType.FOR :
+                case TokenType.FOR:
                     pass
-                case TokenType.IF :
+                case TokenType.IF:
                     pass
-                case TokenType.WHILE :
+                case TokenType.WHILE:
                     pass
-                case TokenType.PRINT :
+                case TokenType.PRINT:
                     pass
-                case TokenType.RETURN :
+                case TokenType.RETURN:
                     pass
                     return
 
@@ -98,7 +101,7 @@ class Parser:
 
         if self.match([TokenType.TRUE]):
             return Expr.Literal(True)
-        
+
         if self.match([TokenType.NIL]):
             return Expr.Literal(None)
 
@@ -139,7 +142,7 @@ class Parser:
             operator: Token = self.previous()
             right: Expr = self.unary()
             expr = Expr.Binary(expr, operator, right)
-        
+
         return expr
 
     def term(self) -> Expr:
@@ -161,10 +164,17 @@ class Parser:
         """
         expr: Expr = self.term()
 
-        while self.match([TokenType.GREATER, TokenType.GREATER_EQUAL, TokenType.LESS, TokenType.LESS_EQUAL]):
+        while self.match(
+            [
+                TokenType.GREATER,
+                TokenType.GREATER_EQUAL,
+                TokenType.LESS,
+                TokenType.LESS_EQUAL,
+            ]
+        ):
             operator: Token = self.previous()
             right: Expr = self.term()
-            expr : Expr = Expr.Binary(expr, operator, right)
+            expr: Expr = Expr.Binary(expr, operator, right)
 
         return expr
 
