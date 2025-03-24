@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 
-from interpreter import Binary, Expr, Grouping, Literal, Unary
-from token_type import Token, TokenType
+from .interpreter import Binary, Expr, Grouping, Literal, Unary
+from .token_type import Token, TokenType
 
 
 class ParseError(BaseException):

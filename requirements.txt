@@ -1,1 +1,5 @@
 rich
+pytest
+pytest-cov
+pytest-clarity
+tox

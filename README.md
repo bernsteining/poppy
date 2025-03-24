@@ -1,7 +1,20 @@
 # Poppy
 
-BIG DIAMOND
+Reading https://craftinginterpreters.com/ and implementing it in Python.
 
-PINK ONE
+## run it
 
-https://craftinginterpreters.com/
+```sh
+uv venv myvenv
+source myvenv/bin/activate
+python src/poppy.py
+```
+
+## run tests
+
+```sh
+pytest \
+--cov poppy
+--cov-report term-missing \
+tests/poppy_tests.py -vv
+```

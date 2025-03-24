@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from token_type import Token, TokenType
+from .token_type import Token, TokenType
 
 
 @dataclass

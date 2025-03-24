@@ -3,7 +3,7 @@ from typing import Any
 
 from rich.pretty import pprint
 
-from token_type import Token, TokenType
+from .token_type import Token, TokenType
 
 
 class PoppyRuntimeError(BaseException):
@@ -245,8 +245,7 @@ class Interpreter:
             print("nil")
         else:
             try:
-                value = self.evaluate(expression)
-                pprint(str(value))
+                return self.evaluate(expression)
                 # todo pretty print with rich
             except PoppyRuntimeError as error:
                 print("hey " + error)

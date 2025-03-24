@@ -1,13 +1,14 @@
 import sys
 from dataclasses import dataclass
-from parser import Parser
 from pathlib import Path
 
 from rich.console import Console
 from rich.pretty import pprint
 
-from interpreter import Interpreter
-from scanner import Scanner
+from .helpers import LOGGER
+from .interpreter import Interpreter
+from .parser import Parser
+from .scanner import Scanner
 
 
 @dataclass
@@ -24,13 +25,14 @@ class Poppy:
 
         scanner = Scanner(source=code)
         tokens = scanner.scan_tokens()
-        pprint(tokens)
+
+        LOGGER.debug(tokens)
         parser = Parser(tokens=tokens)
         expression = parser.parse()
-        self.interpreter.interpret(expression)
-
+        LOGGER.debug(expression)
         if self.had_error:
             return
+        return self.interpreter.interpret(expression)
 
     def run_file(self, file: Path):
         with open(file, "r") as f:
@@ -49,7 +51,7 @@ class Poppy:
         console = Console()
         try:
             while True:
-                self.run(console.input())
+                pprint(self.run(console.input()))
         except KeyboardInterrupt:
             print("Ciao !")
             exit()
@@ -58,6 +60,7 @@ class Poppy:
 def main():
     args = sys.argv
     poppy = Poppy()
+    # todo handle args for logs levels
     if len(args) > 2:
         print("Usage: poppy [script path]")
     elif len(args) == 2:
