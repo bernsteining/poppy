@@ -1,11 +1,12 @@
-from abc import abstractmethod
 from dataclasses import dataclass
+
+from rich.pretty import pprint
 
 from expressions import Binary, Expr, Grouping, Literal, Unary
 from token_type import Token, TokenType
 
 
-class PoppyRuntimeError(Exception):
+class PoppyRuntimeError(BaseException):
     pass
 
 
@@ -15,30 +16,33 @@ class Interpreter:
         raise RuntimeError(operator, "Operand must be a number.")
 
     def numbers_check(self, operator: Token, left, right):
-        if isinstance(float, left) and isinstance(float, right):
-            return
-        raise RuntimeError(operator, "Operands must be numbers.")
+        if isinstance(left, float) and isinstance(right, float):
+            return True
+        else:
+            raise RuntimeError(operator, "Operands must be numbers.")
         # todo define our runtime error
 
-    @abstractmethod
-    def visit_literal_expr(self, expr: Literal):
-        return expr.value
+    def evaluate(self, expr: Expr) -> Expr:
+        # use pattern matching rather than visitor pattern ?
+        match expr:
+            case Literal(value=x):
+                return x
+            case Binary() as binary:
+                return self.binary_expr(binary)
+            case Grouping() as group:
+                return self.group_expr(group)
+            case Unary() as unary:
+                return self.unary_expr(unary)
 
-    @abstractmethod
-    def evaluate(self, expr: Expr):
-        expr.accept(self)
-
-    @abstractmethod
-    def visit_group_expr(self, expr: Grouping):
+    def group_expr(self, expr: Grouping) -> Expr:
         return self.evaluate(expr.expression)
 
-    @abstractmethod
-    def visit_unary_expr(self, expr: Unary):
+    def unary_expr(self, expr: Unary) -> Expr:
         right = self.evaluate(expr.right)
 
         match expr.operator._type:
             case TokenType.MINUS:
-                if isinstance(float, right):
+                if isinstance(right, float):
                     return -float(right)
                 else:
                     raise RuntimeError(expr.operator, "Operand must be a number")
@@ -46,28 +50,28 @@ class Interpreter:
                 return not bool(right)
         return None
 
-    @abstractmethod
-    def visit_binary_expr(self, expr: Binary):
+    def binary_expr(self, expr: Binary):
         left = self.evaluate(expr.left)
         right = self.evaluate(expr.right)
 
         match expr.operator._type:
             case TokenType.MINUS:
                 self.numbers_check(expr.operator, left, right)
-                return float(expr.right) - float(expr.right)
+                return float(left) - float(right)
             case TokenType.SLASH:
                 self.numbers_check(expr.operator, left, right)
                 return float(expr.left) / float(expr.right)
             case TokenType.STAR:
                 if isinstance(left, float) and isinstance(right, float):
-                    return left + right
-                if (
-                    isinstance(left, str)
-                    and isinstance(right, str)
-                    or isinstance(left, int)
-                    and isinstance(right, str)
-                ):
-                    return left + right
+                    return left * right
+                elif isinstance(left, float) and isinstance(right, str):
+                    return int(left) * right
+                elif isinstance(left, str) and isinstance(right, float):
+                    return int(right) * left
+                else:
+                    raise RuntimeError(
+                        expr.operator, "Operands must be a number or a string."
+                    )
             case TokenType.PLUS:
                 if isinstance(left, float) and isinstance(right, float):
                     return left + right
@@ -76,9 +80,6 @@ class Interpreter:
             case TokenType.GREATER:
                 # shall we allow string comparison? why not after all
                 self.numbers_check(expr.operator, left, right)
-                self.numbers_check(
-                    expr.operator,
-                )
                 return float(left) > float(right)
             case TokenType.GREATER_EQUAL:
                 self.numbers_check(expr.operator, left, right)
@@ -88,15 +89,17 @@ class Interpreter:
                 return float(left) < float(right)
             case TokenType.LESS_EQUAL:
                 self.numbers_check(expr.operator, left, right)
-                float(left) <= float(right)
+                return float(left) <= float(right)
         return None
 
-    @abstractmethod
     def interpret(self, expression: Expr):
-        try:
-            value = self.evaluate(expression)
-            print(str(value))
-            # todo pretty print with rich
-        except PoppyRuntimeError as error:
-            print("hey " + error)
-            # catch Poppy Runtime Error within Poppy ?
+        if expression is None:
+            print("nil")
+        else:
+            try:
+                value = self.evaluate(expression)
+                pprint(str(value))
+                # todo pretty print with rich
+            except PoppyRuntimeError as error:
+                print("hey " + error)
+                # catch Poppy Runtime Error within Poppy ?

@@ -4,6 +4,7 @@ from parser import Parser
 from pathlib import Path
 
 from rich.console import Console
+from rich.pretty import pprint
 
 from interpreter import Interpreter
 from scanner import Scanner
@@ -23,6 +24,7 @@ class Poppy:
 
         scanner = Scanner(source=code)
         tokens = scanner.scan_tokens()
+        pprint(tokens)
         parser = Parser(tokens=tokens)
         expression = parser.parse()
         self.interpreter.interpret(expression)
@@ -47,7 +49,7 @@ class Poppy:
         console = Console()
         try:
             while True:
-                console.print(self.run(console.input()))
+                self.run(console.input())
         except KeyboardInterrupt:
             print("Ciao !")
             exit()

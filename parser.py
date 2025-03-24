@@ -1,10 +1,10 @@
 from dataclasses import dataclass, field
 
-from expressions import Expr
+from expressions import Binary, Expr, Grouping, Literal, Unary
 from token_type import Token, TokenType
 
 
-class ParseError(Exception):
+class ParseError(BaseException):
     pass
 
 
@@ -16,10 +16,10 @@ class Parser:
     # iter utils
 
     def peek(self) -> Token:
-        self.tokens[self.current]
+        return self.tokens[self.current]
 
     def previous(self) -> Token:
-        self.tokens[self.current - 1]
+        return self.tokens[self.current - 1]
 
     def is_end(self):
         return self.peek()._type == TokenType.EOF
@@ -29,18 +29,22 @@ class Parser:
             self.current += 1
         return self.previous()
 
+    def report(self, line: int, where: str, msg: str):
+        print(f"[line {line}] Error {where}: {msg}")
+        # self.had_error = True
+
     def error(self, token: Token, message: str):
         # todo how to call Poppy's report function here?
         if token._type == TokenType.EOF:
-            report(token.line, " at end ", message)
+            self.report(token.line, " at end ", message)
         else:
-            report(token.line, " at '" + token.lexeme + "'", message)
+            self.report(token.line, " at '" + token.lexeme + "'", message)
 
     def consume(self, _type: TokenType, message: str):
         if self.check(_type):
             return self.advance()
 
-        return error(self.peek(), message)
+        return self.error(self.peek(), message)
 
     def check(self, _type: TokenType):
         return False if self.is_end() else self.peek()._type == _type
@@ -97,23 +101,23 @@ class Parser:
         primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" ;
         """
         if self.match([TokenType.FALSE]):
-            return Expr.Literal(False)
+            return Literal(False)
 
         if self.match([TokenType.TRUE]):
-            return Expr.Literal(True)
+            return Literal(True)
 
         if self.match([TokenType.NIL]):
-            return Expr.Literal(None)
+            return Literal(None)
 
         if self.match([TokenType.NUMBER, TokenType.STRING]):
-            return Expr.Literal(self.previous().literal)
+            return Literal(self.previous().literal)
 
         if self.match([TokenType.LEFT_PAREN]):
             expr = self.expression()
             self.consume(TokenType.RIGHT_PAREN, "Expect ')' after expression.")
-            return Expr.Grouping(expr)
+            return Grouping(expr)
 
-        raise error(self.peek(), "Expected expression.")
+        # raise self.error(self.peek(), "Expected expression.")
 
     def unary(self) -> Expr:
         """
@@ -122,7 +126,7 @@ class Parser:
         if self.match([TokenType.BANG, TokenType.MINUS]):
             operator: Token = self.previous()
             right: Expr = self.unary()
-            return Expr.Unary(operator, right)
+            return Unary(operator, right)
 
         return self.primary()
 
@@ -141,7 +145,7 @@ class Parser:
         while self.match([TokenType.SLASH, TokenType.STAR]):
             operator: Token = self.previous()
             right: Expr = self.unary()
-            expr = Expr.Binary(expr, operator, right)
+            expr = Binary(expr, operator, right)
 
         return expr
 
@@ -154,7 +158,7 @@ class Parser:
         while self.match([TokenType.MINUS, TokenType.PLUS]):
             operator: Token = self.previous()
             right: Expr = self.factor()
-            expr = Expr.Binary(expr, operator, right)
+            expr = Binary(expr, operator, right)
 
         return expr
 
@@ -174,7 +178,7 @@ class Parser:
         ):
             operator: Token = self.previous()
             right: Expr = self.term()
-            expr: Expr = Expr.Binary(expr, operator, right)
+            expr: Expr = Binary(expr, operator, right)
 
         return expr
 

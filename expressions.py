@@ -1,13 +1,16 @@
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from abc import abstractmethod, ABC
-from token_type import Token
 from typing import Any
+
+from token_type import Token
+
 
 @dataclass
 class Expr(ABC):
     @abstractmethod
     def accept(self, visitor):
         pass
+
 
 @dataclass
 class Assign(Expr):
@@ -16,6 +19,7 @@ class Assign(Expr):
 
     def accept(self, visitor):
         visitor.visit_assign_expr(self)
+
 
 @dataclass
 class Binary(Expr):
@@ -26,14 +30,16 @@ class Binary(Expr):
     def accept(self, visitor):
         visitor.visit_binary_expr(self)
 
+
 @dataclass
 class Call(Expr):
-    callee : Expr
+    callee: Expr
     paren: Token
     arguments: list[Expr]
 
     def accept(self, visitor):
         visitor.visit_binary_expr(self)
+
 
 @dataclass
 class Get(Expr):
@@ -43,6 +49,7 @@ class Get(Expr):
     def accept(self, visitor):
         visitor.visit_get_expr(self)
 
+
 @dataclass
 class Grouping(Expr):
     expression: Expr
@@ -50,12 +57,14 @@ class Grouping(Expr):
     def accept(self, visitor):
         visitor.visit_grouping_expr(self)
 
+
 @dataclass
 class Literal(Expr):
     value: Any
 
     def accept(self, visitor):
         visitor.visit_literal_expr(self)
+
 
 @dataclass
 class Logical(Expr):
@@ -66,6 +75,7 @@ class Logical(Expr):
     def accept(self, visitor):
         visitor.visit_logical_expr(self)
 
+
 @dataclass
 class Set(Expr):
     obj: Expr
@@ -75,6 +85,7 @@ class Set(Expr):
     def accept(self, visitor):
         visitor.visit_set_expr(self)
 
+
 @dataclass
 class Super(Expr):
     keyword: Token
@@ -83,12 +94,14 @@ class Super(Expr):
     def accept(self, visitor):
         visitor.visit_super_expr(self)
 
+
 @dataclass
 class This(Expr):
     keyworkd: Token
 
     def accept(self, visitor):
         visitor.visit_this_expr(self)
+
 
 @dataclass
 class Unary(Expr):
@@ -98,6 +111,7 @@ class Unary(Expr):
     def accept(self, visitor):
         visitor.visit_unary_expr(self)
 
+
 @dataclass
 class Variable(Expr):
     name: Token
@@ -105,18 +119,21 @@ class Variable(Expr):
     def accept(self, visitor):
         visitor.visit_variable_expr(self)
 
+
 @dataclass
 class Stmt(ABC):
     @abstractmethod
     def accept(self, visitor):
         pass
 
+
 @dataclass
 class Block(Stmt):
-    statements : list[Stmt]
+    statements: list[Stmt]
 
     def accept(self, visitor):
         visitor.visit_block_stmt(self)
+
 
 @dataclass
 class Expression(Stmt):
@@ -124,6 +141,7 @@ class Expression(Stmt):
 
     def accept(self, visitor):
         visitor.visit_expression_stmt(self)
+
 
 @dataclass
 class Function(Stmt):
@@ -134,6 +152,7 @@ class Function(Stmt):
     def accept(self, visitor):
         visitor.visit_function_stmt(self)
 
+
 @dataclass
 class Class(Stmt):
     name: Token
@@ -142,6 +161,7 @@ class Class(Stmt):
 
     def accept(self, visitor):
         visitor.visit_class_stmt(self)
+
 
 @dataclass
 class If(Stmt):
@@ -152,12 +172,14 @@ class If(Stmt):
     def accept(self, visitor):
         visitor.visit_if_stmt(self)
 
+
 @dataclass
 class Print(Stmt):
     expression: Expr
 
     def accept(self, visitor):
         visitor.visit_print_stmt(self)
+
 
 @dataclass
 class Return(Stmt):
@@ -167,6 +189,7 @@ class Return(Stmt):
     def accept(self, visitor):
         visitor.visit_return_stmt(self)
 
+
 @dataclass
 class Variable(Stmt):
     name: Token
@@ -174,6 +197,7 @@ class Variable(Stmt):
 
     def accept(self, visitor):
         visitor.visit_variable_stmt(self)
+
 
 @dataclass
 class While(Stmt):
