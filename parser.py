@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from expressions import Binary, Expr, Grouping, Literal, Unary
+from interpreter import Binary, Expr, Grouping, Literal, Unary
 from token_type import Token, TokenType
 
 
@@ -101,16 +101,16 @@ class Parser:
         primary → NUMBER | STRING | "true" | "false" | "nil" | "(" expression ")" ;
         """
         if self.match([TokenType.FALSE]):
-            return Literal(False)
+            return Literal(value=False)
 
         if self.match([TokenType.TRUE]):
-            return Literal(True)
+            return Literal(value=True)
 
         if self.match([TokenType.NIL]):
-            return Literal(None)
+            return Literal(value=None)
 
         if self.match([TokenType.NUMBER, TokenType.STRING]):
-            return Literal(self.previous().literal)
+            return Literal(value=self.previous().literal)
 
         if self.match([TokenType.LEFT_PAREN]):
             expr = self.expression()
@@ -184,11 +184,13 @@ class Parser:
 
     def equality(self) -> Expr:
         """
-        equality → comparison ( ( "!=" | "==" ) comparison )* ;
+        equality → comparison ( ( "!=" | "==" | "=~" ) comparison )* ;
         """
         expr: Expr = self.comparison()
 
-        while self.match([TokenType.BANG_EQUAL, TokenType.EQUAL_EQUAL]):
+        while self.match(
+            [TokenType.BANG_EQUAL, TokenType.EQUAL_EQUAL, TokenType.EQUAL_REGEX]
+        ):
             operator: Token = self.previous()
             right: Expr = self.comparison()
             expr: Expr = Binary(expr, operator, right)

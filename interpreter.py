@@ -1,13 +1,150 @@
 from dataclasses import dataclass
+from typing import Any
 
 from rich.pretty import pprint
 
-from expressions import Binary, Expr, Grouping, Literal, Unary
 from token_type import Token, TokenType
 
 
 class PoppyRuntimeError(BaseException):
     pass
+
+
+@dataclass
+class Expr:
+    def dummy():
+        pass
+
+
+@dataclass
+class Assign(Expr):
+    name: Token
+    value: Expr
+
+
+@dataclass
+class Binary(Expr):
+    left: Expr
+    operator: Token
+    right: Expr
+
+
+@dataclass
+class Call(Expr):
+    callee: Expr
+    paren: Token
+    arguments: list[Expr]
+
+
+@dataclass
+class Get(Expr):
+    obj: Expr
+    name: Token
+
+
+@dataclass
+class Grouping(Expr):
+    expression: Expr
+
+
+@dataclass
+class Literal(Expr):
+    value: Any
+
+
+@dataclass
+class Logical(Expr):
+    left: Expr
+    operator: Token
+    right: Expr
+
+
+@dataclass
+class Set(Expr):
+    obj: Expr
+    name: Token
+    value: Expr
+
+
+@dataclass
+class Super(Expr):
+    keyword: Token
+    method: Token
+
+
+@dataclass
+class This(Expr):
+    keyworkd: Token
+
+
+@dataclass
+class Unary(Expr):
+    operator: Token
+    right: Expr
+
+
+@dataclass
+class Variable(Expr):
+    name: Token
+
+
+@dataclass
+class Stmt:
+    dummy: int
+
+
+@dataclass
+class Block(Stmt):
+    statements: list[Stmt]
+
+
+@dataclass
+class Expression(Stmt):
+    expression: Expr
+
+
+@dataclass
+class Function(Stmt):
+    name: Token
+    params: list[Token]
+    body: list[Stmt]
+
+
+@dataclass
+class Class(Stmt):
+    name: Token
+    superclass: Variable
+    methods: list[Function]
+
+
+@dataclass
+class If(Stmt):
+    condition: Expr
+    then_branch: Stmt
+    else_branch: Stmt
+
+
+@dataclass
+class Print(Stmt):
+    expression: Expr
+
+
+@dataclass
+class Return(Stmt):
+    keyword: Token
+    value: Expr
+
+
+@dataclass
+class Variable(Stmt):
+    name: Token
+    initializer: Expr
+
+
+@dataclass
+class While(Stmt):
+    condition: Expr
+    body: Stmt
 
 
 @dataclass
@@ -94,6 +231,10 @@ class Interpreter:
                 return float(left) <= float(right)
             case TokenType.EQUAL_EQUAL:
                 return left == right
+            case TokenType.EQUAL_REGEX:
+                from re import search
+
+                return bool(search(right, left))
             case TokenType.BANG_EQUAL:
                 return left != right
             # todo add regex matching like in perl ?

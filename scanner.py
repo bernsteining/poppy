@@ -135,9 +135,12 @@ class Scanner:
                     "="
                 ) else self.add_token(TokenType.BANG)
             case "=":
-                self.add_token(TokenType.EQUAL_EQUAL) if self.match(
-                    "="
-                ) else self.add_token(TokenType.EQUAL)
+                if self.match("="):
+                    self.add_token(TokenType.EQUAL_EQUAL)
+                elif self.match("~"):
+                    self.add_token(TokenType.EQUAL_REGEX)
+                else:
+                    self.add_token(TokenType.EQUAL)
             case "<":
                 self.add_token(TokenType.LESS_EQUAL) if self.match(
                     "="
