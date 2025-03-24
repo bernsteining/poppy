@@ -60,7 +60,9 @@ class Interpreter:
                 return float(left) - float(right)
             case TokenType.SLASH:
                 self.numbers_check(expr.operator, left, right)
-                return float(expr.left) / float(expr.right)
+                if float(right) == float(0):
+                    raise RuntimeError("YOU CANNOT DIVIDE BY ZERO ARE YOU MAD")
+                return float(left) / float(right)
             case TokenType.STAR:
                 if isinstance(left, float) and isinstance(right, float):
                     return left * right
