@@ -191,7 +191,7 @@ class Parser:
         while self.match([TokenType.BANG_EQUAL, TokenType.EQUAL_EQUAL]):
             operator: Token = self.previous()
             right: Expr = self.comparison()
-            expr: Expr = Expr(expr, operator, right)
+            expr: Expr = Binary(expr, operator, right)
 
         return expr
 

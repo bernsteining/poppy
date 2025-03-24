@@ -90,6 +90,11 @@ class Interpreter:
             case TokenType.LESS_EQUAL:
                 self.numbers_check(expr.operator, left, right)
                 return float(left) <= float(right)
+            case TokenType.EQUAL_EQUAL:
+                return left == right
+            case TokenType.BANG_EQUAL:
+                return left != right
+            # todo add regex matching like in perl ?
         return None
 
     def interpret(self, expression: Expr):

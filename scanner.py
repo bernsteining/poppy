@@ -131,21 +131,21 @@ class Scanner:
             case "*":
                 self.add_token(TokenType.STAR)
             case "!":
-                self.TokenType.BANG_EQUAL if self.add_token(
-                    self.match("=")
-                ) else TokenType.BANG
+                self.add_token(TokenType.BANG_EQUAL) if self.match(
+                    "="
+                ) else self.add_token(TokenType.BANG)
             case "=":
-                self.TokenType.EQUAL_EQUAL if self.add_token(
-                    self.match("=")
-                ) else TokenType.EQUAL
+                self.add_token(TokenType.EQUAL_EQUAL) if self.match(
+                    "="
+                ) else self.add_token(TokenType.EQUAL)
             case "<":
-                self.TokenType.LESS_EQUAL if self.add_token(
-                    self.match("=")
-                ) else TokenType.LESS
+                self.add_token(TokenType.LESS_EQUAL) if self.match(
+                    "="
+                ) else self.add_token(TokenType.LESS)
             case ">":
-                self.TokenType.GREATER_EQUAL if self.add_token(
-                    self.match("=")
-                ) else TokenType.GREATER
+                self.add_token(TokenType.GREATER_EQUAL) if self.match(
+                    "="
+                ) else self.add_token(TokenType.GREATER)
             case "/":
                 if self.match("/"):
                     while self.peek() != "\n" and not self.is_end():

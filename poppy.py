@@ -38,7 +38,7 @@ class Poppy:
         self.run(code)
 
     def report(self, line: int, where: str, msg: str):
-        print("[line " + line + "] Error" + where + ": " + self.msg)
+        print(f"[line {line}] Error :  {self.msg}")
         self.had_error = True
 
     def error(self, line: int, msg: str):
