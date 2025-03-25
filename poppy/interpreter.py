@@ -264,7 +264,9 @@ class Interpreter:
             case Print():
                 self.print_stmt(statement)
             case Expression():
-                self.expr_stmt(statement)
+                value = self.expr_stmt(statement)
+                return value
+
             # case Block:
             #     pass
             # case Expression:
@@ -287,6 +289,6 @@ class Interpreter:
     def interpret(self, statements: list[Stmt]):
         try:
             for statement in statements:
-                self.execute(statement)
+                return self.execute(statement)
         except RuntimeError as error:
             PoppyRuntimeError(f"nou: {error}")
