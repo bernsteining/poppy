@@ -2,8 +2,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from rich.pretty import pprint
-
-from .token_type import Token, TokenType
+from token_type import Token, TokenType
 
 
 class PoppyRuntimeError(BaseException):
@@ -90,7 +89,8 @@ class Variable(Expr):
 
 @dataclass
 class Stmt:
-    dummy: int
+    def dummy():
+        pass
 
 
 @dataclass
@@ -240,13 +240,53 @@ class Interpreter:
             # todo add regex matching like in perl ?
         return None
 
-    def interpret(self, expression: Expr):
-        if expression is None:
-            print("nil")
-        else:
-            try:
-                return self.evaluate(expression)
-                # todo pretty print with rich
-            except PoppyRuntimeError as error:
-                print("hey " + error)
-                # catch Poppy Runtime Error within Poppy ?
+    def expr_stmt(self, statement: Expression):
+        return self.evaluate(statement.expression)
+
+    def print_stmt(self, statement: Print):
+        value = self.evaluate(statement.expression)
+        pprint(value)
+
+    # old interpret for unique expressions
+    # def interpret(self, expression: Expr):
+    #     if expression is None:
+    #         print("nil")
+    #     else:
+    #         try:
+    #             return self.evaluate(expression)
+    #             # todo pretty print with rich
+    #         except PoppyRuntimeError as error:
+    #             print("hey " + error)
+    #             # catch Poppy Runtime Error within Poppy ?
+
+    def execute(self, statement: Stmt):
+        match statement:
+            case Print():
+                self.print_stmt(statement)
+            case Expression():
+                self.expr_stmt(statement)
+            # case Block:
+            #     pass
+            # case Expression:
+            #     pass
+            # case Function:
+            #     pass
+            # case Class:
+            #     pass
+            # case If:
+            #     pass
+            # case Print:
+            #     pass
+            # case Return:
+            #     pass
+            # case Variable:
+            #     pass
+            # case While:
+            #     pass
+
+    def interpret(self, statements: list[Stmt]):
+        try:
+            for statement in statements:
+                self.execute(statement)
+        except RuntimeError as error:
+            PoppyRuntimeError(f"nou: {error}")

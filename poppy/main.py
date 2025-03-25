@@ -1,14 +1,13 @@
 import sys
 from dataclasses import dataclass
+from parser import Parser
 from pathlib import Path
 
+from helpers import LOGGER
+from interpreter import Interpreter
 from rich.console import Console
 from rich.pretty import pprint
-
-from .helpers import LOGGER
-from .interpreter import Interpreter
-from .parser import Parser
-from .scanner import Scanner
+from scanner import Scanner
 
 
 @dataclass
@@ -28,11 +27,11 @@ class Poppy:
 
         LOGGER.debug(tokens)
         parser = Parser(tokens=tokens)
-        expression = parser.parse()
-        LOGGER.debug(expression)
+        statements = parser.parse()
+        LOGGER.debug(statements)
         if self.had_error:
             return
-        return self.interpreter.interpret(expression)
+        return self.interpreter.interpret(statements)
 
     def run_file(self, file: Path):
         with open(file, "r") as f:

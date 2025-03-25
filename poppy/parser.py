@@ -1,7 +1,23 @@
 from dataclasses import dataclass, field
 
-from .interpreter import Binary, Expr, Grouping, Literal, Unary
-from .token_type import Token, TokenType
+from interpreter import (
+    Binary,
+    Block,
+    Class,
+    Expr,
+    Expression,
+    Function,
+    Grouping,
+    If,
+    Literal,
+    Print,
+    Return,
+    Stmt,
+    Unary,
+    Variable,
+    While,
+)
+from token_type import Token, TokenType
 
 
 class ParseError(BaseException):
@@ -197,8 +213,31 @@ class Parser:
 
         return expr
 
+    def print_stmt(self):
+        value = self.expression()
+        self.consume(TokenType.SEMICOLON, "Expect ';' after value.")
+        return Print(value)
+
+    def expr_stmt(self):
+        expr = self.expression()
+        self.consume(TokenType.SEMICOLON, "Expect ';' after value.")
+        return Expression(expr)
+
+    def statement(self):
+        return self.print_stmt() if self.match([TokenType.PRINT]) else self.expr_stmt()
+
     def parse(self):
-        try:
-            return self.expression()
-        except ParseError:
-            return None
+        statements = []
+        while not self.is_end():
+            statements.append(self.statement())
+        return statements
+
+    # final statement rules
+    # program        → statement* EOF ;
+
+    # statement      → exprStmt
+    #             | printStmt ;
+
+    # exprStmt       → expression ";" ;
+    # printStmt      → "print" expression ";" ;
+    # [...]
