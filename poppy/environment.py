@@ -16,3 +16,10 @@ class Env:
             return self.values[name.lexeme]
 
         raise RuntimeError(name, f"Undefined variable '{name.lexeme}'.")
+
+    def assign(self, name: Token, value: Any):
+        if name.lexeme in self.values.keys():
+            self.values.update({name.lexeme: value})
+            return
+
+        raise RuntimeError(name, f"Undefined variable '{name.lexeme}'.")

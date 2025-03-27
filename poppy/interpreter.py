@@ -175,6 +175,8 @@ class Interpreter:
                 return self.unary_expr(unary)
             case Variable() as variable:
                 return self.variable_expr(variable)
+            case Assign() as assign:
+                return self.assign_expr(assign)
 
     def group_expr(self, expr: Grouping) -> Expr:
         return self.evaluate(expr.expression)
@@ -247,6 +249,13 @@ class Interpreter:
                 return left != right
             # todo add regex matching like in perl ?
         return None
+
+    def assign_expr(self, expr: Assign):
+        value = self.evaluate(expr.value)
+        self.env.assign(expr.name, value)
+        return value
+
+    # stmts
 
     def expr_stmt(self, statement: Expression):
         return self.evaluate(statement.expression)

@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from interpreter import (
+    Assign,
     Binary,
     Block,
     Class,
@@ -150,11 +151,28 @@ class Parser:
 
         return self.primary()
 
+    def assignment(self) -> Expr:
+        """
+        assignment → IDENTIFIER "=" assignment | equality ;
+        """
+        expr = self.equality()
+
+        if self.match([TokenType.EQUAL]):
+            equals = self.previous()
+            value = self.assignment()
+
+            if isinstance(expr, Variable):
+                return Assign(expr.name, value)
+
+            self.error(equals, "Invalid assignment target.")
+
+        return expr
+
     def expression(self) -> Expr:
         """
         expression → equality ;
         """
-        return self.equality()
+        return self.assignment()
 
     def factor(self) -> Expr:
         """
