@@ -1,11 +1,12 @@
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
 from token_type import Token
 
 
 @dataclass
 class Env:
+    enclosing: Optional["Env"] = None
     values: dict[str, Any] = field(default_factory=dict)
 
     def define(self, name: str, value: Any):
@@ -15,11 +16,17 @@ class Env:
         if name.lexeme in self.values.keys():
             return self.values[name.lexeme]
 
+        if self.enclosing is not None:
+            return self.enclosing.get(name)
+
         raise RuntimeError(name, f"Undefined variable '{name.lexeme}'.")
 
     def assign(self, name: Token, value: Any):
         if name.lexeme in self.values.keys():
             self.values.update({name.lexeme: value})
             return
+
+        if self.enclosing is not None:
+            self.enclosing.assign(name, value)
 
         raise RuntimeError(name, f"Undefined variable '{name.lexeme}'.")
