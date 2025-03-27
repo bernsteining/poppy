@@ -271,6 +271,17 @@ class Interpreter:
 
         self.env.define(statement.name.lexeme, value)
 
+    def block_stmt(self, block: list[Stmt], env: Env):
+        previous: Env = self.env
+
+        try:
+            self.env = env
+
+            for statement in block.statements:
+                self.execute(statement)
+        finally:
+            self.env = previous
+
     def execute(self, statement: Stmt):
         # todo make these methods of Stmt
         match statement:
@@ -280,11 +291,9 @@ class Interpreter:
                 return self.expr_stmt(statement)
             case Var():
                 self.var_stmt(statement)
+            case Block():
+                self.block_stmt(statement, Env(enclosing=self.env))
 
-            # case Block:
-            #     pass
-            # case Expression:
-            #     pass
             # case Function:
             #     pass
             # case Class:
@@ -299,9 +308,13 @@ class Interpreter:
             # case While:
             #     pass
 
-    def interpret(self, statements: list[Stmt]):
+    def interpret(self, things: list[Stmt | Expr]):
         try:
-            for statement in statements:
-                return self.execute(statement)
+            for thing in things:
+                match thing:
+                    case Expression():
+                        return self.evaluate(thing.expression)
+                    case Stmt():
+                        self.execute(thing)
         except RuntimeError as error:
             PoppyRuntimeError(f"nou: {error}")

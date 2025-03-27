@@ -245,8 +245,22 @@ class Parser:
         self.consume(TokenType.SEMICOLON, "Expect ';' after value.")
         return Expression(expr)
 
+    def block_stmt(self) -> list[Stmt]:
+        statements = []
+
+        while not self.check(TokenType.RIGHT_BRACE) and not self.is_end():
+            statements.append(self.declaration())
+
+        self.consume(TokenType.RIGHT_BRACE, "Expect '}' after block.")
+        return statements
+
     def statement(self):
-        return self.print_stmt() if self.match([TokenType.PRINT]) else self.expr_stmt()
+        if self.match([TokenType.PRINT]):
+            return self.print_stmt()
+        if self.match([TokenType.LEFT_BRACE]):
+            return Block(self.block_stmt())
+        else:
+            return self.expr_stmt()
 
     def var_declaration(self):
         name = self.consume(TokenType.IDENTIFIER, "Expect variable name.")
