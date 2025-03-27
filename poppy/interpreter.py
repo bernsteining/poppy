@@ -1,6 +1,7 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
+from environment import Env
 from rich.pretty import pprint
 from token_type import Token, TokenType
 
@@ -136,7 +137,7 @@ class Return(Stmt):
 
 
 @dataclass
-class Variable(Stmt):
+class Var(Stmt):
     name: Token
     initializer: Expr
 
@@ -149,6 +150,8 @@ class While(Stmt):
 
 @dataclass
 class Interpreter:
+    env: Env = field(default_factory=Env)
+
     def number_check(self, operator: Token, operand):
         raise RuntimeError(operator, "Operand must be a number.")
 
@@ -160,7 +163,7 @@ class Interpreter:
         # todo define our runtime error
 
     def evaluate(self, expr: Expr) -> Expr:
-        # use pattern matching rather than visitor pattern ?
+        # todo make these .expr methods for each Expr
         match expr:
             case Literal(value=x):
                 return x
@@ -170,6 +173,8 @@ class Interpreter:
                 return self.group_expr(group)
             case Unary() as unary:
                 return self.unary_expr(unary)
+            case Variable() as variable:
+                return self.variable_expr(variable)
 
     def group_expr(self, expr: Grouping) -> Expr:
         return self.evaluate(expr.expression)
@@ -186,6 +191,9 @@ class Interpreter:
             case TokenType.BANG:
                 return not bool(right)
         return None
+
+    def variable_expr(self, expr: Variable):
+        return self.env.get(expr.name)
 
     def binary_expr(self, expr: Binary):
         left = self.evaluate(expr.left)
@@ -247,25 +255,22 @@ class Interpreter:
         value = self.evaluate(statement.expression)
         pprint(value)
 
-    # old interpret for unique expressions
-    # def interpret(self, expression: Expr):
-    #     if expression is None:
-    #         print("nil")
-    #     else:
-    #         try:
-    #             return self.evaluate(expression)
-    #             # todo pretty print with rich
-    #         except PoppyRuntimeError as error:
-    #             print("hey " + error)
-    #             # catch Poppy Runtime Error within Poppy ?
+    def var_stmt(self, statement: Var):
+        value: Any = None
+        if statement.initializer is not None:
+            value = self.evaluate(statement.initializer)
+
+        self.env.define(statement.name.lexeme, value)
 
     def execute(self, statement: Stmt):
+        # todo make these methods of Stmt
         match statement:
             case Print():
                 self.print_stmt(statement)
             case Expression():
-                value = self.expr_stmt(statement)
-                return value
+                return self.expr_stmt(statement)
+            case Var():
+                self.var_stmt(statement)
 
             # case Block:
             #     pass
@@ -281,8 +286,7 @@ class Interpreter:
             #     pass
             # case Return:
             #     pass
-            # case Variable:
-            #     pass
+
             # case While:
             #     pass
 

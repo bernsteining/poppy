@@ -51,6 +51,7 @@ class Poppy:
         try:
             while True:
                 pprint(self.run(console.input()))
+                LOGGER.debug(self.interpreter.env)
         except KeyboardInterrupt:
             print("Ciao !")
             exit()

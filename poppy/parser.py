@@ -14,6 +14,7 @@ from interpreter import (
     Return,
     Stmt,
     Unary,
+    Var,
     Variable,
     While,
 )
@@ -128,6 +129,9 @@ class Parser:
         if self.match([TokenType.NUMBER, TokenType.STRING]):
             return Literal(value=self.previous().literal)
 
+        if self.match([TokenType.IDENTIFIER]):
+            return Variable(self.previous())
+
         if self.match([TokenType.LEFT_PAREN]):
             expr = self.expression()
             self.consume(TokenType.RIGHT_PAREN, "Expect ')' after expression.")
@@ -226,18 +230,42 @@ class Parser:
     def statement(self):
         return self.print_stmt() if self.match([TokenType.PRINT]) else self.expr_stmt()
 
+    def var_declaration(self):
+        name = self.consume(TokenType.IDENTIFIER, "Expect variable name.")
+
+        initializer = None
+        if self.match([TokenType.EQUAL]):
+            initializer = self.expression()
+
+        self.consume(TokenType.SEMICOLON, "Expect ';' after variable declaration.")
+        return Var(name, initializer)
+
+    def declaration(self):
+        try:
+            if self.match([TokenType.VAR]):
+                return self.var_declaration()
+            return self.statement()
+        except ParseError:
+            self.synchronize()
+
     def parse(self):
-        statements = []
+        declarations = []
         while not self.is_end():
-            statements.append(self.statement())
-        return statements
+            declarations.append(self.declaration())
+        return declarations
 
     # final statement rules
-    # program        → statement* EOF ;
-
-    # statement      → exprStmt
+    # program     → declaration* EOF ;
+    #
+    # declaration → varDecl
+    #             | statement ;
+    #
+    # statement   → exprStmt
     #             | printStmt ;
-
-    # exprStmt       → expression ";" ;
-    # printStmt      → "print" expression ";" ;
-    # [...]
+    #
+    # varDecl     → "var" IDENTIFIER ( "=" expression )? ";" ;
+    #
+    # primary     → "true" | "false" | "nil"
+    #             | NUMBER | STRING
+    #             | "(" expression ")"
+    #             | IDENTIFIER ;
