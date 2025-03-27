@@ -254,11 +254,26 @@ class Parser:
         self.consume(TokenType.RIGHT_BRACE, "Expect '}' after block.")
         return statements
 
+    def if_stmt(self):
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'if'.")
+        condition = self.expression()
+        self.consume(TokenType.LEFT_PAREN, "Expect ')' after if condition.")
+
+        then_branch = self.statement()
+        else_branch = None
+
+        if self.match([TokenType.ELSE]):
+            else_branch = self.statement()
+
+        return If(condition, then_branch, else_branch)
+
     def statement(self):
         if self.match([TokenType.PRINT]):
             return self.print_stmt()
         if self.match([TokenType.LEFT_BRACE]):
             return Block(self.block_stmt())
+        if self.match([TokenType.IF]):
+            return self.if_stmt()
         else:
             return self.expr_stmt()
 

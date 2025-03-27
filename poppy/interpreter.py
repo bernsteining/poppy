@@ -282,6 +282,12 @@ class Interpreter:
         finally:
             self.env = previous
 
+    def if_stmt(self, stmt: If):
+        if self.evaluate(stmt.condition):
+            self.execute(stmt.then_branch)
+        elif stmt.else_branch is not None:
+            self.execute(stmt.else_branch)
+
     def execute(self, statement: Stmt):
         # todo make these methods of Stmt
         match statement:
@@ -293,13 +299,13 @@ class Interpreter:
                 self.var_stmt(statement)
             case Block():
                 self.block_stmt(statement, Env(enclosing=self.env))
-
+            case If():
+                self.if_stmt(statement)
             # case Function:
             #     pass
             # case Class:
             #     pass
-            # case If:
-            #     pass
+
             # case Print:
             #     pass
             # case Return:
