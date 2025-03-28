@@ -11,6 +11,7 @@ from interpreter import (
     Grouping,
     If,
     Literal,
+    Logical,
     Print,
     Return,
     Stmt,
@@ -151,11 +152,37 @@ class Parser:
 
         return self.primary()
 
-    def assignment(self) -> Expr:
+    def and_(self):
         """
-        assignment → IDENTIFIER "=" assignment | equality ;
+        logic_and → equality ( "and" equality )* ;
         """
         expr = self.equality()
+
+        while self.match([TokenType.AND]):
+            operator = self.previous()
+            right = self.equality()
+            expr = Logical(expr, operator, right)
+
+        return expr
+
+    def or_(self):
+        """
+        logic_or → logic_and ( "or" logic_and )* ;
+        """
+        expr = self.and_()
+
+        while self.match([TokenType.OR]):
+            operator = self.previous()
+            right = self.and_()
+            expr = Logical(expr, operator, right)
+
+        return expr
+
+    def assignment(self) -> Expr:
+        """
+        assignment → IDENTIFIER "=" assignment | logic_or ;
+        """
+        expr = self.or_()
 
         if self.match([TokenType.EQUAL]):
             equals = self.previous()
@@ -257,7 +284,7 @@ class Parser:
     def if_stmt(self):
         self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'if'.")
         condition = self.expression()
-        self.consume(TokenType.LEFT_PAREN, "Expect ')' after if condition.")
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after if condition.")
 
         then_branch = self.statement()
         else_branch = None
@@ -267,13 +294,59 @@ class Parser:
 
         return If(condition, then_branch, else_branch)
 
-    def statement(self):
+    def while_stmt(self):
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'while'.")
+        condition = self.expression()
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after condition.")
+        body = self.statement()
+        return While(condition, body)
+
+    def for_stmt(self):
+        """Desugar for loops into while loops ehe"""
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'for'.")
+
+        initializer: Stmt | None = None
+        if self.match([TokenType.VAR]):
+            initializer = self.var_declaration()
+        else:
+            initializer = self.expr_stmt()
+
+        condition: Stmt | None = (
+            self.expression() if not self.check([TokenType.SEMICOLON]) else None
+        )
+        self.consume(TokenType.SEMICOLON, "Expect ';' after loop condition.")
+
+        increment: Expr | None = (
+            self.expression() if not self.check(TokenType.RIGHT_PAREN) else None
+        )
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after for clauses.")
+
+        body = self.statement()
+
+        if increment:
+            body = Block(statements=[body, Expression(increment)])
+
+        if condition is None:
+            condition = Literal(value=True)
+        body = While(condition, body)
+
+        if initializer is not None:
+            body = Block(statements=[initializer, body])
+
+        return body
+
+    def statement(self) -> Stmt:
+        # is this rewritable with pattern matching?
         if self.match([TokenType.PRINT]):
             return self.print_stmt()
+        if self.match([TokenType.WHILE]):
+            return self.while_stmt()
         if self.match([TokenType.LEFT_BRACE]):
             return Block(self.block_stmt())
         if self.match([TokenType.IF]):
             return self.if_stmt()
+        if self.match([TokenType.FOR]):
+            return self.for_stmt()
         else:
             return self.expr_stmt()
 

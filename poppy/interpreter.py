@@ -163,20 +163,32 @@ class Interpreter:
         # todo define our runtime error
 
     def evaluate(self, expr: Expr) -> Expr:
-        # todo make these .expr methods for each Expr
         match expr:
             case Literal(value=x):
                 return x
-            case Binary() as binary:
-                return self.binary_expr(binary)
-            case Grouping() as group:
-                return self.group_expr(group)
-            case Unary() as unary:
-                return self.unary_expr(unary)
-            case Variable() as variable:
-                return self.variable_expr(variable)
-            case Assign() as assign:
-                return self.assign_expr(assign)
+            case Binary():
+                return self.binary_expr(expr)
+            case Grouping():
+                return self.group_expr(expr)
+            case Unary():
+                return self.unary_expr(expr)
+            case Variable():
+                return self.variable_expr(expr)
+            case Assign():
+                return self.assign_expr(expr)
+            case Logical():
+                return self.logical_expr(expr)
+
+    def logical_expr(self, expr: Logical) -> Expr:
+        left = self.evaluate(expr.left)
+
+        if expr.operator._type == TokenType.OR:
+            if left:
+                return left
+        else:
+            if not left:
+                return left
+        return self.evaluate(expr.right)
 
     def group_expr(self, expr: Grouping) -> Expr:
         return self.evaluate(expr.expression)
@@ -271,7 +283,7 @@ class Interpreter:
 
         self.env.define(statement.name.lexeme, value)
 
-    def block_stmt(self, block: list[Stmt], env: Env):
+    def block_stmt(self, block: Block, env: Env):
         previous: Env = self.env
 
         try:
@@ -288,39 +300,40 @@ class Interpreter:
         elif stmt.else_branch is not None:
             self.execute(stmt.else_branch)
 
+    def while_stmt(self, stmt: While):
+        while self.evaluate(stmt.condition):
+            self.execute(stmt.body)
+
     def execute(self, statement: Stmt):
         # todo make these methods of Stmt
         match statement:
             case Print():
                 self.print_stmt(statement)
+            case While():
+                self.while_stmt(statement)
             case Expression():
                 return self.expr_stmt(statement)
             case Var():
                 self.var_stmt(statement)
             case Block():
                 self.block_stmt(statement, Env(enclosing=self.env))
+
             case If():
                 self.if_stmt(statement)
             # case Function:
             #     pass
             # case Class:
             #     pass
-
             # case Print:
             #     pass
             # case Return:
             #     pass
-
             # case While:
             #     pass
 
     def interpret(self, things: list[Stmt | Expr]):
         try:
             for thing in things:
-                match thing:
-                    case Expression():
-                        return self.evaluate(thing.expression)
-                    case Stmt():
-                        self.execute(thing)
+                self.execute(thing)
         except RuntimeError as error:
             PoppyRuntimeError(f"nou: {error}")
