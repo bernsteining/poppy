@@ -1,9 +1,11 @@
 from dataclasses import dataclass, field
 
+from helpers import LOGGER
 from interpreter import (
     Assign,
     Binary,
     Block,
+    Call,
     Class,
     Expr,
     Expression,
@@ -49,8 +51,8 @@ class Parser:
         return self.previous()
 
     def report(self, line: int, where: str, msg: str):
-        print(f"[line {line}] Error {where}: {msg}")
-        # self.had_error = True
+        LOGGER.error(f"[line {line}] Error {where}: {msg}")
+        self.had_error = True
 
     def error(self, token: Token, message: str):
         # todo how to call Poppy's report function here?
@@ -141,6 +143,33 @@ class Parser:
 
         # raise self.error(self.peek(), "Expected expression.")
 
+    def finish_call(self, callee: Expr) -> Call:
+        arguments = []
+        if not self.check(TokenType.RIGHT_PAREN):
+            while True:
+                if len(arguments) >= 255:
+                    self.error(self.peek(), "Can't have more than 255 arguments.")
+                arguments.append(self.expression())
+                if not self.match([TokenType.COMMA]):
+                    break
+
+        paren = self.consume(TokenType.RIGHT_PAREN, "Expect ')' after arguments.")
+        return Call(callee, paren, arguments)
+
+    def call(self) -> Expr:
+        """
+        call      → primary ( "(" arguments? ")" )* ;
+        arguments → expression ( "," expression )* ;
+        """
+        expr = self.primary()
+
+        while True:
+            if self.match([TokenType.LEFT_PAREN]):
+                expr = self.finish_call(expr)
+            else:
+                break
+        return expr
+
     def unary(self) -> Expr:
         """
         unary          → ( "!" | "-" ) unary
@@ -150,7 +179,7 @@ class Parser:
             right: Expr = self.unary()
             return Unary(operator, right)
 
-        return self.primary()
+        return self.call()
 
     def and_(self):
         """
@@ -312,7 +341,7 @@ class Parser:
             initializer = self.expr_stmt()
 
         condition: Stmt | None = (
-            self.expression() if not self.check([TokenType.SEMICOLON]) else None
+            self.expression() if not self.check(TokenType.SEMICOLON) else None
         )
         self.consume(TokenType.SEMICOLON, "Expect ';' after loop condition.")
 
@@ -335,6 +364,15 @@ class Parser:
 
         return body
 
+    def return_stmt(self) -> Return:
+        keyword = self.previous()
+        value = None
+        if not self.check(TokenType.SEMICOLON):
+            value = self.expression()
+
+        self.consume(TokenType.SEMICOLON, "Expect ';' after return value.")
+        return Return(keyword, value)
+
     def statement(self) -> Stmt:
         # is this rewritable with pattern matching?
         if self.match([TokenType.PRINT]):
@@ -347,6 +385,8 @@ class Parser:
             return self.if_stmt()
         if self.match([TokenType.FOR]):
             return self.for_stmt()
+        if self.match([TokenType.RETURN]):
+            return self.return_stmt()
         else:
             return self.expr_stmt()
 
@@ -360,8 +400,29 @@ class Parser:
         self.consume(TokenType.SEMICOLON, "Expect ';' after variable declaration.")
         return Var(name, initializer)
 
+    def function(self, kind: str) -> Function:
+        name = self.consume(TokenType.IDENTIFIER, f"Expected {kind} name.")
+        self.consume(TokenType.LEFT_PAREN, f"Expect '(' after {kind} name.")
+        params = []
+        if not self.check(TokenType.RIGHT_PAREN):
+            while True:
+                if len(params) >= 255:
+                    self.error(self.peek(), "Can't have more than 255 parameters.")
+                params.append(
+                    self.consume(TokenType.IDENTIFIER, "Expect parameter name.")
+                )
+                if not self.match([TokenType.COMMA]):
+                    break
+
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after parameters.")
+        self.consume(TokenType.LEFT_BRACE, f"Expect '{{' before {kind} body.")
+        body = self.block_stmt()
+        return Function(name, params, body)
+
     def declaration(self):
         try:
+            if self.match([TokenType.FUN]):
+                return self.function("function")
             if self.match([TokenType.VAR]):
                 return self.var_declaration()
             return self.statement()

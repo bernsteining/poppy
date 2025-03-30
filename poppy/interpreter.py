@@ -1,13 +1,17 @@
 from dataclasses import dataclass, field
+from time import time
 from typing import Any
 
-from environment import Env
+from call import PoppyCallable
+from environment import Env, EnvError
+from func import PoppyFunction
+from ret import ReturnException
 from rich.pretty import pprint
 from token_type import Token, TokenType
 
 
 class PoppyRuntimeError(BaseException):
-    pass
+    """Poppy Sankooooh"""
 
 
 @dataclass
@@ -150,16 +154,26 @@ class While(Stmt):
 
 @dataclass
 class Interpreter:
-    env: Env = field(default_factory=Env)
+    globalz: Env = field(default_factory=Env)
+    env: Env | None = None
+
+    def __post_init__(self):
+        self.env = self.globalz
+
+        clock = PoppyCallable()
+        clock.arity = lambda: 0
+        clock.call = lambda interpreter, args: round(time() * 1000)
+        clock.to_string = lambda: "<native fn>"
+        self.globalz.define("clock", clock)
 
     def number_check(self, operator: Token, operand):
-        raise RuntimeError(operator, "Operand must be a number.")
+        raise PoppyRuntimeError(operator, "Operand must be a number.")
 
     def numbers_check(self, operator: Token, left, right):
         if isinstance(left, float) and isinstance(right, float):
             return True
         else:
-            raise RuntimeError(operator, "Operands must be numbers.")
+            raise PoppyRuntimeError(operator, "Operands must be numbers.")
         # todo define our runtime error
 
     def evaluate(self, expr: Expr) -> Expr:
@@ -178,6 +192,23 @@ class Interpreter:
                 return self.assign_expr(expr)
             case Logical():
                 return self.logical_expr(expr)
+            case Call():
+                return self.call_expr(expr)
+
+    def call_expr(self, expr: Call) -> Expr:
+        callee = self.evaluate(expr.callee)
+        arguments = [self.evaluate(arg) for arg in expr.arguments]
+
+        if not isinstance(callee, PoppyCallable):
+            raise PoppyRuntimeError(expr.paren, "Can only call functions and classes.")
+
+        if callee.arity() != len(arguments):
+            raise PoppyRuntimeError(
+                expr.paren,
+                f"Expected {callee.arity()} arguments but got {len(arguments)}.",
+            )
+
+        return callee.call(self, arguments)
 
     def logical_expr(self, expr: Logical) -> Expr:
         left = self.evaluate(expr.left)
@@ -201,7 +232,7 @@ class Interpreter:
                 if isinstance(right, float):
                     return -float(right)
                 else:
-                    raise RuntimeError(expr.operator, "Operand must be a number")
+                    raise PoppyRuntimeError(expr.operator, "Operand must be a number")
             case TokenType.BANG:
                 return not bool(right)
         return None
@@ -220,7 +251,7 @@ class Interpreter:
             case TokenType.SLASH:
                 self.numbers_check(expr.operator, left, right)
                 if float(right) == float(0):
-                    raise RuntimeError("YOU CANNOT DIVIDE BY ZERO ARE YOU MAD")
+                    raise PoppyRuntimeError("YOU CANNOT DIVIDE BY ZERO ARE YOU MAD")
                 return float(left) / float(right)
             case TokenType.STAR:
                 if isinstance(left, float) and isinstance(right, float):
@@ -230,7 +261,7 @@ class Interpreter:
                 elif isinstance(left, str) and isinstance(right, float):
                     return int(right) * left
                 else:
-                    raise RuntimeError(
+                    raise PoppyRuntimeError(
                         expr.operator, "Operands must be a number or a string."
                     )
             case TokenType.PLUS:
@@ -259,7 +290,6 @@ class Interpreter:
                 return bool(search(right, left))
             case TokenType.BANG_EQUAL:
                 return left != right
-            # todo add regex matching like in perl ?
         return None
 
     def assign_expr(self, expr: Assign):
@@ -283,13 +313,13 @@ class Interpreter:
 
         self.env.define(statement.name.lexeme, value)
 
-    def block_stmt(self, block: Block, env: Env):
+    def block_stmt(self, statements: list[Stmt], env: Env):
         previous: Env = self.env
 
         try:
             self.env = env
 
-            for statement in block.statements:
+            for statement in statements:
                 self.execute(statement)
         finally:
             self.env = previous
@@ -304,8 +334,18 @@ class Interpreter:
         while self.evaluate(stmt.condition):
             self.execute(stmt.body)
 
+    def function_stmt(self, stmt: Function):
+        function = PoppyFunction(declaration=stmt)
+        self.env.define(stmt.name.lexeme, function)
+
+    def return_stmt(self, stmt: Return):
+        value = None
+        if stmt.value is not None:
+            value = self.evaluate(stmt.value)
+
+        raise ReturnException(f"NOU : {value}", value=value)
+
     def execute(self, statement: Stmt):
-        # todo make these methods of Stmt
         match statement:
             case Print():
                 self.print_stmt(statement)
@@ -316,24 +356,19 @@ class Interpreter:
             case Var():
                 self.var_stmt(statement)
             case Block():
-                self.block_stmt(statement, Env(enclosing=self.env))
-
+                self.block_stmt(statement.statements, Env(enclosing=self.env))
             case If():
                 self.if_stmt(statement)
-            # case Function:
-            #     pass
+            case Function():
+                self.function_stmt(statement)
+            case Return():
+                self.return_stmt(statement)
             # case Class:
-            #     pass
-            # case Print:
-            #     pass
-            # case Return:
-            #     pass
-            # case While:
             #     pass
 
     def interpret(self, things: list[Stmt | Expr]):
         try:
             for thing in things:
                 self.execute(thing)
-        except RuntimeError as error:
-            PoppyRuntimeError(f"nou: {error}")
+        except (PoppyRuntimeError, EnvError) as error:
+            raise PoppyRuntimeError(f"nou: {error}")

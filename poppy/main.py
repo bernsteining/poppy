@@ -4,7 +4,7 @@ from parser import Parser
 from pathlib import Path
 
 from helpers import LOGGER
-from interpreter import Interpreter
+from interpreter import Interpreter, PoppyRuntimeError
 from rich.console import Console
 from rich.pretty import pprint
 from scanner import Scanner
@@ -48,13 +48,15 @@ class Poppy:
     def repl(self):
         print("Poppy v1 interactive mode: (CTRL+C to quit)")
         console = Console()
-        try:
-            while True:
+        while True:
+            try:
                 pprint(self.run(console.input()))
                 LOGGER.debug(self.interpreter.env)
-        except KeyboardInterrupt:
-            print("Ciao !")
-            exit()
+            except KeyboardInterrupt:
+                print("Ciao !")
+                exit()
+            except PoppyRuntimeError as e:
+                LOGGER.error(e)
 
 
 def main():

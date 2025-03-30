@@ -5,6 +5,10 @@ from helpers import LOGGER
 from token_type import Token
 
 
+class EnvError(BaseException):
+    """Poppy Sankooooh"""
+
+
 @dataclass
 class Env:
     enclosing: Optional["Env"] = None
@@ -20,16 +24,15 @@ class Env:
         if self.enclosing is not None:
             return self.enclosing.get(name)
 
-        raise RuntimeError(name, f"Undefined variable '{name.lexeme}'.")
+        raise EnvError(name, f"Undefined variable '{name.lexeme}'.")
 
     def assign(self, name: Token, value: Any):
         if name.lexeme in self.values.keys():
             self.values.update({name.lexeme: value})
-            LOGGER.error(self.values)
             return
 
         if self.enclosing is not None:
             self.enclosing.assign(name, value)
             return
 
-        raise RuntimeError(name, f"Undefined variable '{name.lexeme}'.")
+        raise EnvError(name, f"Undefined variable '{name.lexeme}'.")
