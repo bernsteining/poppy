@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import dataclass, field
 from time import time
 from typing import Any
@@ -5,6 +6,7 @@ from typing import Any
 from call import PoppyCallable
 from environment import Env, EnvError
 from func import PoppyFunction
+from helpers import LOGGER
 from ret import ReturnException
 from rich.pretty import pprint
 from token_type import Token, TokenType
@@ -159,7 +161,6 @@ class Interpreter:
 
     def __post_init__(self):
         self.env = self.globalz
-
         clock = PoppyCallable()
         clock.arity = lambda: 0
         clock.call = lambda interpreter, args: round(time() * 1000)
@@ -314,8 +315,7 @@ class Interpreter:
         self.env.define(statement.name.lexeme, value)
 
     def block_stmt(self, statements: list[Stmt], env: Env):
-        previous: Env = self.env
-
+        previous = self.env
         try:
             self.env = env
 
@@ -342,7 +342,6 @@ class Interpreter:
         value = None
         if stmt.value is not None:
             value = self.evaluate(stmt.value)
-
         raise ReturnException(f"NOU : {value}", value=value)
 
     def execute(self, statement: Stmt):

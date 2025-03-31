@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass
@@ -7,7 +6,7 @@ class PoppyCallable:
     def arity(self):
         pass
 
-    def call(self, interpreter, args: list[Any]):
+    def call(self, interpreter, args: list):
         pass
 
     def to_string(self):

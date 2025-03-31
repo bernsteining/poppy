@@ -401,7 +401,7 @@ class Parser:
         return Var(name, initializer)
 
     def function(self, kind: str) -> Function:
-        name = self.consume(TokenType.IDENTIFIER, f"Expected {kind} name.")
+        name = self.consume(TokenType.IDENTIFIER, f"Expect {kind} name.")
         self.consume(TokenType.LEFT_PAREN, f"Expect '(' after {kind} name.")
         params = []
         if not self.check(TokenType.RIGHT_PAREN):
@@ -434,19 +434,3 @@ class Parser:
         while not self.is_end():
             declarations.append(self.declaration())
         return declarations
-
-    # final statement rules
-    # program     → declaration* EOF ;
-    #
-    # declaration → varDecl
-    #             | statement ;
-    #
-    # statement   → exprStmt
-    #             | printStmt ;
-    #
-    # varDecl     → "var" IDENTIFIER ( "=" expression )? ";" ;
-    #
-    # primary     → "true" | "false" | "nil"
-    #             | NUMBER | STRING
-    #             | "(" expression ")"
-    #             | IDENTIFIER ;

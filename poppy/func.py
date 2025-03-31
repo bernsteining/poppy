@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from call import PoppyCallable
+from environment import Env
 from ret import ReturnException
 
 
@@ -11,7 +12,7 @@ class PoppyFunction(PoppyCallable):
     declaration: Any
 
     def call(self, interpreter, args):
-        env = interpreter.globalz
+        env = Env(enclosing=interpreter.globalz)
         params = self.declaration.params
         for param, arg in zip(params, args):
             env.define(param.lexeme, arg)

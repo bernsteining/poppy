@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
@@ -36,3 +37,14 @@ class Env:
             return
 
         raise EnvError(name, f"Undefined variable '{name.lexeme}'.")
+
+    # def __deepcopy__(self, memo):
+    #     if id(self) in memo:
+    #         return memo[id(self)]
+
+    #     new_env = self.__class__.__new__(self.__class__)
+    #     memo[id(self)] = new_env
+
+    #     new_env.enclosing = deepcopy(self.enclosing, memo)
+    #     new_env.values = deepcopy(self.values, memo)
+    #     return new_env
