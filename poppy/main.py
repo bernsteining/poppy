@@ -1,10 +1,10 @@
-import sys
 from dataclasses import dataclass
 from parser import Parser
 from pathlib import Path
 
-from helpers import LOGGER
+from helpers import LOGGER, init_logger, manage_args
 from interpreter import Interpreter, PoppyRuntimeError
+from resolver import Resolver
 from rich.console import Console
 from rich.pretty import pprint
 from scanner import Scanner
@@ -29,6 +29,12 @@ class Poppy:
         parser = Parser(tokens=tokens)
         statements = parser.parse()
         LOGGER.debug(statements)
+
+        if self.had_error:
+            return
+
+        resolver = Resolver(self.interpreter)
+        resolver.resolve(statements)
         if self.had_error:
             return
         return self.interpreter.interpret(statements)
@@ -39,14 +45,14 @@ class Poppy:
         self.run(code)
 
     def report(self, line: int, where: str, msg: str):
-        print(f"[line {line}] Error :  {self.msg}")
+        pprint(f"[line {line}] Error :  {self.msg}")
         self.had_error = True
 
     def error(self, line: int, msg: str):
         self.report(line, "", self.msg)
 
     def repl(self):
-        print("Poppy v1 interactive mode: (CTRL+C to quit)")
+        pprint("Poppy v1 interactive mode: (CTRL+C to quit)")
         console = Console()
         while True:
             try:
@@ -60,15 +66,16 @@ class Poppy:
 
 
 def main():
-    args = sys.argv
+    args = manage_args()
     poppy = Poppy()
-    # todo handle args for logs levels
-    if len(args) > 2:
-        print("Usage: poppy [script path]")
-    elif len(args) == 2:
-        poppy.run_file(args[1])
-    else:
+
+    init_logger(args.verbose)
+
+    if args.interactive:
         poppy.repl()
+
+    if script := args.file:
+        poppy.run_file(script)
 
 
 main()

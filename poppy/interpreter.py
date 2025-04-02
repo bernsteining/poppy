@@ -1,4 +1,3 @@
-from copy import deepcopy
 from dataclasses import dataclass, field
 from time import time
 from typing import Any
@@ -16,139 +15,139 @@ class PoppyRuntimeError(BaseException):
     """Poppy Sankooooh"""
 
 
-@dataclass
+@dataclass(frozen=True)
 class Expr:
     def dummy():
         pass
 
 
-@dataclass
+@dataclass(frozen=True)
 class Assign(Expr):
     name: Token
     value: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Binary(Expr):
     left: Expr
     operator: Token
     right: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Call(Expr):
     callee: Expr
     paren: Token
     arguments: list[Expr]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Get(Expr):
     obj: Expr
     name: Token
 
 
-@dataclass
+@dataclass(frozen=True)
 class Grouping(Expr):
     expression: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Literal(Expr):
     value: Any
 
 
-@dataclass
+@dataclass(frozen=True)
 class Logical(Expr):
     left: Expr
     operator: Token
     right: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Set(Expr):
     obj: Expr
     name: Token
     value: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Super(Expr):
     keyword: Token
     method: Token
 
 
-@dataclass
+@dataclass(frozen=True)
 class This(Expr):
     keyworkd: Token
 
 
-@dataclass
+@dataclass(frozen=True)
 class Unary(Expr):
     operator: Token
     right: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Variable(Expr):
     name: Token
 
 
-@dataclass
+@dataclass(frozen=True)
 class Stmt:
     def dummy():
         pass
 
 
-@dataclass
+@dataclass(frozen=True)
 class Block(Stmt):
     statements: list[Stmt]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Expression(Stmt):
     expression: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Function(Stmt):
     name: Token
     params: list[Token]
     body: list[Stmt]
 
 
-@dataclass
+@dataclass(frozen=True)
 class Class(Stmt):
     name: Token
     superclass: Variable
     methods: list[Function]
 
 
-@dataclass
+@dataclass(frozen=True)
 class If(Stmt):
     condition: Expr
     then_branch: Stmt
     else_branch: Stmt
 
 
-@dataclass
+@dataclass(frozen=True)
 class Print(Stmt):
     expression: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Return(Stmt):
     keyword: Token
     value: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class Var(Stmt):
     name: Token
     initializer: Expr
 
 
-@dataclass
+@dataclass(frozen=True)
 class While(Stmt):
     condition: Expr
     body: Stmt
@@ -156,6 +155,7 @@ class While(Stmt):
 
 @dataclass
 class Interpreter:
+    localz: dict[Expr, int] = field(default_factory=dict)
     globalz: Env = field(default_factory=Env)
     env: Env | None = None
 
@@ -167,6 +167,27 @@ class Interpreter:
         clock.to_string = lambda: "<native fn>"
         self.globalz.define("clock", clock)
 
+    ### Resolving logic----------------------------------------------------###
+
+    def resolve(self, expr: Expr, depth: int):
+        self.localz.update({expr: depth})
+
+    def lookup_variable(self, name: Token, expr: Expr):
+        distance = self.localz.get(expr)
+
+        # LOGGER.debug(f"expr: {expr}")
+        # LOGGER.debug(f"distance: {distance}")
+        # LOGGER.debug("env:")
+        # self.env.debug()
+        # LOGGER.debug("globalz:")
+        # self.globalz.debug()
+        if distance is not None:
+            return self.env.get_at(distance, name.lexeme)
+        else:
+            return self.globalz.get(name)
+
+    ###--------------------------------------------------------------------###
+
     def number_check(self, operator: Token, operand):
         raise PoppyRuntimeError(operator, "Operand must be a number.")
 
@@ -176,6 +197,8 @@ class Interpreter:
         else:
             raise PoppyRuntimeError(operator, "Operands must be numbers.")
         # todo define our runtime error
+
+    ### Expr handling -----------------------------------------------------###
 
     def evaluate(self, expr: Expr) -> Expr:
         match expr:
@@ -239,7 +262,8 @@ class Interpreter:
         return None
 
     def variable_expr(self, expr: Variable):
-        return self.env.get(expr.name)
+        # return self.env.get(expr.name)
+        return self.lookup_variable(expr.name, expr)
 
     def binary_expr(self, expr: Binary):
         left = self.evaluate(expr.left)
@@ -295,10 +319,16 @@ class Interpreter:
 
     def assign_expr(self, expr: Assign):
         value = self.evaluate(expr.value)
-        self.env.assign(expr.name, value)
+        distance = self.localz.get(expr)
+        if distance is not None:
+            self.env.assign_at(distance, expr.name, value)
+        else:
+            self.globalz.assign(expr.name, value)
         return value
 
-    # stmts
+    ###--------------------------------------------------------------------###
+
+    ### Stmt handling------------------------------------------------------###
 
     def expr_stmt(self, statement: Expression):
         return self.evaluate(statement.expression)
@@ -335,7 +365,7 @@ class Interpreter:
             self.execute(stmt.body)
 
     def function_stmt(self, stmt: Function):
-        function = PoppyFunction(declaration=stmt)
+        function = PoppyFunction(declaration=stmt, closure=self.env)
         self.env.define(stmt.name.lexeme, function)
 
     def return_stmt(self, stmt: Return):
@@ -364,6 +394,8 @@ class Interpreter:
                 self.return_stmt(statement)
             # case Class:
             #     pass
+
+    ###--------------------------------------------------------------------###
 
     def interpret(self, things: list[Stmt | Expr]):
         try:

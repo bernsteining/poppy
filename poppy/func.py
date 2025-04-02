@@ -10,11 +10,11 @@ from ret import ReturnException
 class PoppyFunction(PoppyCallable):
     # Function type from interpreter.py
     declaration: Any
+    closure: Env
 
     def call(self, interpreter, args):
-        env = Env(enclosing=interpreter.globalz)
-        params = self.declaration.params
-        for param, arg in zip(params, args):
+        env = Env(enclosing=self.closure)
+        for param, arg in zip(self.declaration.params, args):
             env.define(param.lexeme, arg)
         try:
             interpreter.block_stmt(self.declaration.body, env)

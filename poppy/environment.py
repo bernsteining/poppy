@@ -1,8 +1,8 @@
-from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
 from helpers import LOGGER
+from rich.pretty import pprint
 from token_type import Token
 
 
@@ -14,6 +14,16 @@ class EnvError(BaseException):
 class Env:
     enclosing: Optional["Env"] = None
     values: dict[str, Any] = field(default_factory=dict)
+
+    # def __iter__(self):
+
+    def debug(self):
+        envs = [self.values]
+        env = self.enclosing
+        while env:
+            envs.append(env.values)
+            env = env.enclosing
+        pprint(envs)
 
     def define(self, name: str, value: Any):
         self.values.update({name: value})
@@ -38,13 +48,14 @@ class Env:
 
         raise EnvError(name, f"Undefined variable '{name.lexeme}'.")
 
-    # def __deepcopy__(self, memo):
-    #     if id(self) in memo:
-    #         return memo[id(self)]
+    def ancestor(self, distance: int):
+        env = self
+        for j in range(0, distance):
+            env = env.enclosing
+        return env
 
-    #     new_env = self.__class__.__new__(self.__class__)
-    #     memo[id(self)] = new_env
+    def assign_at(self, distance: int, name: Token, value: Any):
+        self.ancestor(distance).values.update({name.lexeme: value})
 
-    #     new_env.enclosing = deepcopy(self.enclosing, memo)
-    #     new_env.values = deepcopy(self.values, memo)
-    #     return new_env
+    def get_at(self, distance: int, name: str):
+        return self.ancestor(distance).values.get(name)

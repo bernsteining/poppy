@@ -50,7 +50,7 @@ class TokenType(Enum):
     EOF = auto()
 
 
-@dataclass
+@dataclass(frozen=True)
 class Token:
     _type: TokenType
     lexeme: str
